@@ -49,34 +49,52 @@ with st.expander("Tentang aplikasi ini"):
     )
 
 
+# -------------------------------------------------------------- formulir# Nama fitur agar lebih mudah dipahami pengguna
 # -------------------------------------------------------------- formulir
 st.sidebar.header("Masukkan Data Penjualan Alpukat")
+
+# Nama fitur agar lebih mudah dipahami pengguna
+nama_fitur = {
+    "AveragePrice": "Rata-rata Harga Alpukat (USD)",
+    "4046": "Volume Penjualan Alpukat PLU 4046",
+    "4225": "Volume Penjualan Alpukat PLU 4225",
+    "4770": "Volume Penjualan Alpukat PLU 4770",
+    "Small Bags": "Volume Penjualan Kemasan Kecil",
+    "Large Bags": "Volume Penjualan Kemasan Besar",
+    "XLarge Bags": "Volume Penjualan Kemasan Ekstra Besar",
+    "year": "Tahun Penjualan",
+    "bulan": "Bulan Penjualan",
+}
 
 isian = {}
 
 for kolom in meta["fitur_numerik"]:
     bawah, atas = meta["rentang_numerik"][kolom]
 
+    label = nama_fitur.get(kolom, kolom)
+
+    # Memeriksa apakah rentang nilainya berupa bilangan bulat
     bulat = float(bawah).is_integer() and float(atas).is_integer()
 
     if bulat:
         isian[kolom] = st.sidebar.number_input(
-            kolom,
+            label,
             min_value=int(bawah),
             max_value=int(atas),
             value=int((bawah + atas) // 2),
             step=1,
+            help="Masukkan jumlah atau nilai sesuai fitur.",
         )
     else:
         isian[kolom] = st.sidebar.number_input(
-            kolom,
+            label,
             min_value=float(bawah),
             max_value=float(atas),
             value=float((bawah + atas) / 2),
             step=0.01,
-            format="%.3f",
+            format="%.2f",
+            help="Masukkan rata-rata harga alpukat dalam USD.",
         )
-
 
 for kolom in meta["fitur_kategorik"]:
     isian[kolom] = st.sidebar.selectbox(kolom, meta["nilai_kategorik"][kolom])
