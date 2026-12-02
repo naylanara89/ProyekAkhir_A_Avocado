@@ -1,0 +1,126 @@
+{
+  "nama_model": "Varian 2 — penyetelan k-NN",
+  "tanggal_dibuat": "2026-12-02",
+  "versi_sklearn": "1.9.1",
+  "kolom_input": [
+    "AveragePrice",
+    "4046",
+    "4225",
+    "4770",
+    "Small Bags",
+    "Large Bags",
+    "XLarge Bags",
+    "year",
+    "region",
+    "bulan"
+  ],
+  "fitur_numerik": [
+    "AveragePrice",
+    "4046",
+    "4225",
+    "4770",
+    "Small Bags",
+    "Large Bags",
+    "XLarge Bags",
+    "year",
+    "bulan"
+  ],
+  "fitur_kategorik": [
+    "region"
+  ],
+  "nilai_kategorik": {
+    "region": [
+      "Albany",
+      "Atlanta",
+      "BaltimoreWashington",
+      "Boise",
+      "Boston",
+      "BuffaloRochester",
+      "Charlotte",
+      "Chicago",
+      "CincinnatiDayton",
+      "Columbus",
+      "DallasFtWorth",
+      "Denver",
+      "Detroit",
+      "GrandRapids",
+      "HarrisburgScranton",
+      "HartfordSpringfield",
+      "Houston",
+      "Indianapolis",
+      "Jacksonville",
+      "LasVegas",
+      "LosAngeles",
+      "Louisville",
+      "MiamiFtLauderdale",
+      "Nashville",
+      "NewOrleansMobile",
+      "NewYork",
+      "NorthernNewEngland",
+      "Orlando",
+      "Philadelphia",
+      "PhoenixTucson",
+      "Pittsburgh",
+      "Portland",
+      "RaleighGreensboro",
+      "RichmondNorfolk",
+      "Roanoke",
+      "Sacramento",
+      "SanDiego",
+      "SanFrancisco",
+      "Seattle",
+      "SouthCarolina",
+      "Spokane",
+      "StLouis",
+      "Syracuse",
+      "Tampa",
+      "WestTexNewMexico"
+    ]
+  },
+  "rentang_numerik": {
+    "AveragePrice": [
+      0.44,
+      3.04
+    ],
+    "4046": [
+      0.0,
+      2914047.44
+    ],
+    "4225": [
+      0.0,
+      1642533.16
+    ],
+    "4770": [
+      0.0,
+      210029.3
+    ],
+    "Small Bags": [
+      0.0,
+      1761072.22
+    ],
+    "Large Bags": [
+      0.0,
+      611655.03
+    ],
+    "XLarge Bags": [
+      0.0,
+      56719.1
+    ],
+    "year": [
+      2015.0,
+      2018.0
+    ],
+    "bulan": [
+      1.0,
+      12.0
+    ]
+  },
+  "kelas": [
+    "conventional",
+    "organic"
+  ],
+  "metrik_uji": {
+    "accuracy": 0.9981,
+    "macro_f1": 0.9981
+  }
+}

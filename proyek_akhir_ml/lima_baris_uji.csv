@@ -1,0 +1,6 @@
+AveragePrice,4046,4225,4770,Small Bags,Large Bags,XLarge Bags,year,region,bulan,y_aktual,y_prediksi_colab
+1.55,256.67,119.68,0.0,2421.04,0.0,0.0,2015,NewOrleansMobile,8,organic,organic
+1.54,42044.86,166762.64,776.02,151162.15,5459.78,0.0,2016,Philadelphia,9,conventional,conventional
+1.07,9483.06,27925.49,7.69,53008.59,1239.25,0.0,2016,LosAngeles,2,organic,organic
+2.19,139.07,728.38,0.0,3068.61,906.25,0.0,2017,MiamiFtLauderdale,10,organic,organic
+1.04,68025.31,107712.33,6324.86,47964.52,233.27,0.0,2016,RichmondNorfolk,2,conventional,conventional
