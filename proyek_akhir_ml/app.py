@@ -1,273 +1,181 @@
-# =========================================================
-# EKSPERIMEN FITUR RINGKAS AVOCADOCLASS
-# =========================================================
+"""Aplikasi web prediksi kategori alpukat.
 
-import os
+Aplikasi ini TIDAK melatih model. Aplikasi hanya memuat Pipeline hasil
+notebook (model_terpilih.joblib) dan memanggil predict().
+
+Menjalankan di komputer sendiri: streamlit run app.py
+"""
+
 import json
 import joblib
-import shutil
-import sklearn
-import numpy as np
 import pandas as pd
+import streamlit as st
+from pathlib import Path
 
-from datetime import date
-from sklearn.pipeline import Pipeline
-from sklearn.compose import ColumnTransformer
-from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.naive_bayes import GaussianNB
-from sklearn.model_selection import StratifiedKFold, cross_val_score
-from sklearn.metrics import accuracy_score, f1_score
+BASE_DIR = Path(__file__).resolve().parent
 
-# Pastikan versi sesuai proyek
-assert (
-    sklearn.__version__ == "1.9.1"
-), "Gunakan scikit-learn 1.9.1 seperti notebook sebelumnya."
+st.set_page_config(page_title="AvocadoClass", layout="centered")
 
 
-# ---------------------------------------------------------
-# 1. MENGGABUNGKAN FITUR VOLUME
-# ---------------------------------------------------------
+@st.cache_resource
+def muat_artefak():
+    model = joblib.load(BASE_DIR / "model_terpilih.joblib")
+
+    with open(BASE_DIR / "metadata.json", encoding="utf-8") as f:
+        meta = json.load(f)
+
+    return model, meta
 
 
-def buat_fitur_ringkas(data):
+model, meta = muat_artefak()
 
-    hasil = pd.DataFrame(index=data.index)
+# --------------------------------------------------------- judul aplikasi
+st.title("AvocadoClass")
+st.caption("Prediksi Kategori Alpukat dengan Machine Learning.")
 
-    hasil["AveragePrice"] = data["AveragePrice"]
-
-    # Gabungan penjualan alpukat berdasarkan kode PLU
-    hasil["Total PLU"] = data[["4046", "4225", "4770"]].sum(axis=1)
-
-    # Gabungan penjualan seluruh ukuran kemasan
-    hasil["Total Bags"] = data[["Small Bags", "Large Bags", "XLarge Bags"]].sum(axis=1)
-
-    hasil["region"] = data["region"]
-
-    return hasil
-
-
-X_train_ringkas = buat_fitur_ringkas(X_train)
-X_test_ringkas = buat_fitur_ringkas(X_test)
-
-fitur_numerik_baru = ["AveragePrice", "Total PLU", "Total Bags"]
-
-fitur_kategorik_baru = ["region"]
-
-print("Fitur sebelum penyederhanaan:", X_train.shape[1])
-print("Fitur setelah penyederhanaan:", X_train_ringkas.shape[1])
-
-display(X_train_ringkas.head())
-
-
-# ---------------------------------------------------------
-# 2. FUNGSI MEMBUAT PIPELINE
-# ---------------------------------------------------------
-
-
-def buat_alur_baru(model, pakai_skala=True):
-
-    langkah_numerik = [("imputasi", SimpleImputer(strategy="median"))]
-
-    if pakai_skala:
-        langkah_numerik.append(("skala", StandardScaler()))
-
-    alur_kategorik = Pipeline(
-        [
-            ("imputasi", SimpleImputer(strategy="most_frequent")),
-            ("encoding", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
-        ]
+with st.expander("Tentang aplikasi ini"):
+    st.write(
+        "Aplikasi ini menggunakan model Machine Learning untuk "
+        "memprediksi kategori alpukat berdasarkan data penjualan. "
+        "Kategori yang diprediksi terdiri dari Conventional dan Organic."
     )
 
-    preprocessor = ColumnTransformer(
-        [
-            ("num", Pipeline(langkah_numerik), fitur_numerik_baru),
-            ("kat", alur_kategorik, fitur_kategorik_baru),
-        ]
+    if "metrik_uji" in meta:
+        st.write("Kinerja model pada data uji:", meta["metrik_uji"])
+
+    st.warning(
+        "Hasil prediksi merupakan perkiraan berdasarkan pola data "
+        "yang dipelajari model, bukan jaminan kategori sebenarnya."
     )
 
-    return Pipeline([("prep", preprocessor), ("model", model)])
 
+# -------------------------------------------------------------- formulir# Nama fitur agar lebih mudah dipahami pengguna
+# -------------------------------------------------------------- formulir
+st.sidebar.header("Masukkan Data Penjualan Alpukat")
 
-# ---------------------------------------------------------
-# 3. MEMBANDINGKAN TIGA VARIAN
-# ---------------------------------------------------------
-
-cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
-
-daftar_model = {
-    "Varian 1 - kNN dasar": (
-        KNeighborsClassifier(n_neighbors=5, weights="uniform", metric="euclidean"),
-        True,
-    ),
-    "Varian 2 - kNN tuning": (
-        KNeighborsClassifier(n_neighbors=1, weights="uniform", metric="manhattan"),
-        True,
-    ),
-    "Varian 3 - Naive Bayes": (GaussianNB(var_smoothing=1e-15), False),
+# Nama fitur agar lebih mudah dipahami pengguna
+nama_fitur = {
+    "AveragePrice": "Rata-rata Harga Alpukat (USD)",
+    "4046": "Volume Penjualan Alpukat PLU 4046",
+    "4225": "Volume Penjualan Alpukat PLU 4225",
+    "4770": "Volume Penjualan Alpukat PLU 4770",
+    "Small Bags": "Volume Penjualan Kemasan Kecil",
+    "Large Bags": "Volume Penjualan Kemasan Besar",
+    "XLarge Bags": "Volume Penjualan Kemasan Ekstra Besar",
+    "year": "Tahun Penjualan",
+    "bulan": "Bulan Penjualan",
 }
 
-hasil_eksperimen = []
-alur_model = {}
+isian = {}
 
-for nama, (algoritma, skala) in daftar_model.items():
+for kolom in meta["fitur_numerik"]:
+    bawah, atas = meta["rentang_numerik"][kolom]
 
-    alur = buat_alur_baru(algoritma, pakai_skala=skala)
+    label = nama_fitur.get(kolom, kolom)
 
-    skor = cross_val_score(alur, X_train_ringkas, y_train, cv=cv, scoring="f1_macro")
+    # Memeriksa apakah rentang nilainya berupa bilangan bulat
+    bulat = float(bawah).is_integer() and float(atas).is_integer()
 
-    alur.fit(X_train_ringkas, y_train)
+    if bulat:
+        isian[kolom] = st.sidebar.number_input(
+            label,
+            min_value=int(bawah),
+            max_value=int(atas),
+            value=int((bawah + atas) // 2),
+            step=1,
+            help="Masukkan jumlah atau nilai sesuai fitur.",
+        )
+    else:
+        isian[kolom] = st.sidebar.number_input(
+            label,
+            min_value=float(bawah),
+            max_value=float(atas),
+            value=float((bawah + atas) / 2),
+            step=0.01,
+            format="%.2f",
+            help="Masukkan rata-rata harga alpukat dalam USD.",
+        )
 
-    prediksi_uji = alur.predict(X_test_ringkas)
-
-    hasil_eksperimen.append(
-        {
-            "Varian": nama,
-            "Macro-F1 CV": round(float(skor.mean()), 4),
-            "Simpangan Baku": round(float(skor.std()), 4),
-            "Macro-F1 Uji": round(
-                float(f1_score(y_test, prediksi_uji, average="macro")), 4
-            ),
-            "Accuracy Uji": round(float(accuracy_score(y_test, prediksi_uji)), 4),
-        }
-    )
-
-    alur_model[nama] = alur
-
-
-tabel_eksperimen = pd.DataFrame(hasil_eksperimen)
-
-print("HASIL EKSPERIMEN FITUR RINGKAS")
-display(tabel_eksperimen)
-
-
-# ---------------------------------------------------------
-# 4. MEMASTIKAN VARIAN 2 TETAP MENJADI PILIHAN
-# ---------------------------------------------------------
-
-nama_terpilih = "Varian 2 - kNN tuning"
-
-skor_terpilih = tabel_eksperimen.loc[
-    tabel_eksperimen["Varian"] == nama_terpilih, "Macro-F1 CV"
-].iloc[0]
-
-skor_terbaik = tabel_eksperimen["Macro-F1 CV"].max()
-
-if skor_terpilih < skor_terbaik:
-
-    raise ValueError(
-        "Varian 2 bukan model dengan Macro-F1 CV tertinggi. "
-        "Periksa kembali hasil eksperimen sebelum menentukan model aplikasi."
-    )
-
-model_terpilih = alur_model[nama_terpilih]
-
-NAMA_MODEL = "Varian 2 - kNN tuning (4 fitur ringkas)"
-
-print("Model terpilih:", NAMA_MODEL)
+for kolom in meta["fitur_kategorik"]:
+    isian[kolom] = st.sidebar.selectbox(kolom, meta["nilai_kategorik"][kolom])
 
 
-# ---------------------------------------------------------
-# 5. EVALUASI MODEL TERPILIH
-# ---------------------------------------------------------
-
-y_pred = model_terpilih.predict(X_test_ringkas)
-
-metrik_uji = {
-    "accuracy": round(float(accuracy_score(y_test, y_pred)), 4),
-    "macro_f1": round(float(f1_score(y_test, y_pred, average="macro")), 4),
-}
-
-print("Metrik pengujian:")
-print(metrik_uji)
+# Menyusun urutan kolom agar sama dengan saat model dilatih.
+baris = pd.DataFrame([isian])[meta["kolom_input"]]
 
 
-# ---------------------------------------------------------
-# 6. MEMBUAT METADATA BARU
-# ---------------------------------------------------------
-
-metadata = {
-    "nama_model": NAMA_MODEL,
-    "tanggal_dibuat": str(date.today()),
-    "versi_sklearn": sklearn.__version__,
-    "kolom_input": list(X_train_ringkas.columns),
-    "fitur_numerik": fitur_numerik_baru,
-    "fitur_kategorik": fitur_kategorik_baru,
-    "nilai_kategorik": {
-        "region": sorted(X_train_ringkas["region"].dropna().unique().tolist())
-    },
-    "rentang_numerik": {
-        kolom: [
-            float(X_train_ringkas[kolom].min()),
-            float(X_train_ringkas[kolom].max()),
-        ]
-        for kolom in fitur_numerik_baru
-    },
-    "nilai_awal_numerik": {
-        kolom: float(X_train_ringkas[kolom].median()) for kolom in fitur_numerik_baru
-    },
-    "nilai_awal_kategorik": {"region": str(X_train_ringkas["region"].mode().iloc[0])},
-    "kelas": sorted(str(k) for k in y_train.unique()),
-    "metrik_uji": metrik_uji,
-}
+# ------------------------------------------------------- data prediksi
+st.subheader("Data yang Akan Diprediksi")
+st.dataframe(baris, use_container_width=True)
 
 
-# ---------------------------------------------------------
-# 7. MENYIMPAN MODEL DAN METADATA
-# ---------------------------------------------------------
+# -------------------------------------------------------------- prediksi
+if st.button("Prediksi", type="primary"):
 
-joblib.dump(model_terpilih, "model_terpilih.joblib")
+    hasil = model.predict(baris)[0]
 
-with open("metadata.json", "w", encoding="utf-8") as f:
+    if str(hasil).lower() == "conventional":
+        st.success("Hasil prediksi: **Conventional**")
 
-    json.dump(metadata, f, indent=2, ensure_ascii=False)
+    elif str(hasil).lower() == "organic":
+        st.success("Hasil prediksi: **Organic**")
 
+    else:
+        st.info(f"Hasil prediksi: **{hasil}**")
 
-# ---------------------------------------------------------
-# 8. MEMBUAT LIMA BARIS DATA UJI
-# ---------------------------------------------------------
+    if hasattr(model, "predict_proba"):
+        peluang = model.predict_proba(baris)[0]
 
-lima = X_test_ringkas.head(5).copy()
+        tabel = pd.DataFrame(
+            {"Kelas": model.classes_.astype(str), "Peluang": peluang.round(4)}
+        ).set_index("Kelas")
 
-lima["y_aktual"] = y_test.head(5).values
+        st.subheader("Peluang Tiap Kelas")
+        st.bar_chart(tabel)
 
-lima["y_prediksi_colab"] = model_terpilih.predict(X_test_ringkas.head(5))
-
-lima.to_csv("lima_baris_uji.csv", index=False)
-
-
-# ---------------------------------------------------------
-# 9. MEMERIKSA MODEL HASIL PENYIMPANAN
-# ---------------------------------------------------------
-
-model_muat = joblib.load("model_terpilih.joblib")
-
-contoh = X_test_ringkas.iloc[[0]]
-
-prediksi_awal = model_terpilih.predict(contoh)
-prediksi_muat = model_muat.predict(contoh)
-
-cocok = bool(np.array_equal(prediksi_awal, prediksi_muat))
-
-print("Cocok:", cocok)
-
-assert cocok, "Model hasil penyimpanan tidak sesuai!"
+        st.caption(
+            "Peluang menunjukkan hasil perhitungan model terhadap "
+            "masing-masing kelas, bukan kepastian hasil prediksi."
+        )
 
 
-# ---------------------------------------------------------
-# 10. MENYALIN ARTEFAK KE GOOGLE DRIVE
-# ---------------------------------------------------------
+# --------------------------------------------------- prediksi banyak data
+st.divider()
 
-FOLDER = "/content/drive/MyDrive/proyek_akhir_ml"
+st.subheader("Prediksi Banyak Data Sekaligus")
 
-os.makedirs(FOLDER, exist_ok=True)
+st.write(
+    "Unggah file lima_baris_uji.csv untuk memeriksa kesesuaian "
+    "hasil prediksi aplikasi dengan hasil prediksi dari notebook."
+)
 
-for nama in ["model_terpilih.joblib", "metadata.json", "lima_baris_uji.csv"]:
+berkas = st.file_uploader("Unggah Berkas CSV", type="csv")
 
-    shutil.copy2(nama, os.path.join(FOLDER, nama))
+if berkas is not None:
 
-    print("Berhasil disimpan:", nama)
+    data = pd.read_csv(berkas)
 
+    kurang = [k for k in meta["kolom_input"] if k not in data.columns]
 
-print("\nSeluruh artefak berhasil diperbarui.")
+    if kurang:
+        st.error(f"Kolom berikut tidak ditemukan: {kurang}")
+
+    else:
+        siap = data[meta["kolom_input"]]
+
+        data["y_prediksi_aplikasi"] = model.predict(siap)
+
+        st.dataframe(data, use_container_width=True)
+
+        if "y_prediksi_colab" in data.columns:
+
+            cocok = (data["y_prediksi_colab"] == data["y_prediksi_aplikasi"]).all()
+
+            if cocok:
+                st.success("Seluruh prediksi aplikasi sama dengan prediksi Colab.")
+
+            else:
+                st.error(
+                    "Terdapat hasil prediksi yang berbeda. "
+                    "Periksa urutan kolom dan berkas model yang digunakan."
+                )
